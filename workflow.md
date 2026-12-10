@@ -62,11 +62,12 @@ Do not record API keys, credentials, tokens, passwords, unnecessary personal inf
 
 ## Research objective
 
-_Record the scientific question or research objective as soon as it is known._
+To best access the MODIS data the participant needs (the Landsat SST algorithm work in `~/Landsat_SST_algorithm` uses MODIS MOD07 atmospheric data, `mod07*.nc`). Specific MODIS products, region and time range: Unknown so far.
 
 ## Agent and tools
 
-_Record the agent and tools being used when known._
+- Agent: Claude Code (Sonnet 5.5)
+- Tools: `earthaccess` (planned); Python, pandas, intake-stac in the participant's notebooks
 
 ## Milestones
 
@@ -79,3 +80,19 @@ _Append short, factual entries below. Include only the fields that are relevant.
 - **Outcome:** Successful, partially successful, failed, or blocked.
 - **Evidence:** Relevant output, artifact path, result identifier, or other verifiable evidence.
 - **Human involvement:** Important participant decisions, corrections, or interventions.
+
+### 2026-12-10 — Reviewed SST pipeline notebook errors
+
+- **Task:** Diagnose errors in `~/Landsat_SST_algorithm/SSTpipeline-Copy1.ipynb`.
+- **Resources:** `SSTutils.py`, pandas 3.x, intake-stac, setuptools.
+- **Outcome:** Partially successful. Diagnosed both errors; no code changed.
+- **Evidence:** `ModuleNotFoundError: pkg_resources` (intake-stac needs setuptools<81); `KeyError: 1` at `SSTutils.py:2427` (integer lookup on a label-indexed Series, pandas 3.0 behavior change).
+- **Human involvement:** Participant asked about a "geopackage error"; none exists in the notebook, and the `pkg_resources` error was the likely match.
+
+### 2026-12-10 — Streamed MOD07_L2 (Getz East, Jan 2020) into xarray
+
+- **Task:** Find and stream MOD07 granules for Getz East, 2020-01-01 to 2020-01-31, into xarray without downloading.
+- **Resources:** `earthaccess` 0.18.0, collection `MOD07_L2` v6.1 (LAADS DAAC, DOI 10.5067/MODIS/MOD07_L2.061), xarray, netCDF4; bbox (-126.46, -73.99, -114.35, -73.5) taken from the participant's `SSTtimeseries-Getz.ipynb`.
+- **Outcome:** Partially successful. Search returned 309 MOD07_L2 granules (310 for MYD07_L2). Remote streaming through xarray engines failed because files are HDF4 (h5netcdf, netcdf4 file object, scipy, pydap, GDAL `/vsimem` all failed). Working approach: read bytes into RAM with `earthaccess.open`, stage in `/dev/shm` (RAM tmpfs), open with netCDF4, load, delete. Tested on 3 granules only; the full month has not been run.
+- **Evidence:** `work/stream_mod07.py`, `work/search_mod07.py`; the test returned a bbox-subset Dataset with Latitude, Longitude, Water_Vapor and other variables.
+- **Human involvement:** Participant chose the product (MOD07), dates, site (Getz; I picked the Getz East bbox active in their notebook) and the stream-to-xarray requirement.
